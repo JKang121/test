@@ -81,10 +81,53 @@
         if (!output || output.closed) return;
         const doc = output.document;
         const {paper, wear} = assets();
+
+        // 본문 바깥의 인쇄 여백은 페이지 여백 상자에 직접 그립니다.
+        const marginBoxes = [];
+        const addBox = (name, x, y, dimensions = '') => {
+          marginBoxes.push(`@${name} {
+            content: ""; margin: 0; padding: 0; border: 0;
+            ${dimensions}
+            background-color: ${PAPER};
+            background-image: url("${paper}");
+            background-repeat: repeat;
+            background-size: 90mm 90mm;
+            background-position: ${-x}mm ${-y}mm;
+          }`);
+        };
+        addBox('top-left-corner', 0, 0);
+        addBox('top-right-corner', 133, 0);
+        addBox('bottom-left-corner', 0, 193);
+        addBox('bottom-right-corner', 133, 193);
+        ['left', 'center', 'right'].forEach((part, i) => {
+          const x = 15 + i * 118 / 3;
+          addBox('top-' + part, x, 0, 'width: calc(118mm / 3);');
+          addBox('bottom-' + part, x, 193, 'width: calc(118mm / 3);');
+        });
+        ['top', 'middle', 'bottom'].forEach((part, i) => {
+          const y = 17 + i * 176 / 3;
+          addBox('left-' + part, 0, y, 'height: calc(176mm / 3);');
+          addBox('right-' + part, 133, y, 'height: calc(176mm / 3);');
+        });
+        const hideCoverBoxes = marginBoxes.map(rule =>
+          rule.slice(0, rule.indexOf('{')) + '{ content: none; background: none; }'
+        ).join('\n');
+
         const style = doc.createElement('style');
         style.id = 'sd-natural-paper';
         style.textContent = `
-          @page { background: ${PAPER}; }
+          @page {
+            size: A5; margin: 17mm 15mm;
+            ${marginBoxes.join('\n')}
+            @bottom-center {
+              content: counter(page);
+              font: 9pt Arial, sans-serif; color: #686156;
+            }
+          }
+          @page cover {
+            size: A5; margin: 0;
+            ${hideCoverBoxes}
+          }
           .sheet {
             background-color: ${PAPER} !important;
             background-image: url("${paper}") !important;
@@ -117,23 +160,15 @@
             pointer-events: none;
           }
           @media print {
-            html {
-  background-color: ${PAPER} !important;
-  background-image: url("${paper}") !important;
-  background-repeat: repeat !important;
-  background-size: 90mm 90mm !important;
-  background-position: 0 0 !important;
-
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
+            html { background: ${PAPER} !important; }
             body { background: transparent !important; isolation: isolate; }
             body::before {
               content: ""; display: block; position: fixed;
-              top: -30mm; right: -30mm; bottom: -30mm; left: -30mm;
+              top: 0; right: 0; bottom: 0; left: 0;
               z-index: -1; pointer-events: none;
               background: ${PAPER} url("${paper}") repeat;
               background-size: 90mm 90mm;
+              background-position: -15mm -17mm;
               -webkit-print-color-adjust: exact;
               print-color-adjust: exact;
             }
