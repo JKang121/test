@@ -1634,7 +1634,9 @@ box.style.display = box.style.display === "none" ? "block" : "none";
       throw new Error('sd-print.js 로드를 확인해 주세요.');
     }
 
-    window.SDPrint.openIssue(i);
+    window.SDPrint.openIssue(i, pub.readerLetters,
+      pub.readers,
+      pub.replies);
   }));
 }
 
