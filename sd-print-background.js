@@ -1,280 +1,158 @@
-/* Load after sd-print.js, before sd-print-extras.js and app.js. */
+/* sd-print.js 다음, sd-print-extras.js 이전에 로드합니다. */
 (function () {
   'use strict';
-
   const original = window.SDPrint;
-
   if (!original || typeof original.openIssue !== 'function') {
-    console.error(
-      'sd-print-background.js: sd-print.js must load first.'
-    );
+    console.error('sd-print-background.js: sd-print.js를 먼저 로드하세요.');
     return;
   }
+  const PAPER = '#eee8d8';
+  const PAPER_STRENGTH = 1;
+  const WEAR_STRENGTH = 1;
+  let cached;
 
-  const paperColor = '#eee8d8';
-
-  // 숫자를 높이면 효과가 진해짐. 권장 범위: 0.5 ~ 1.5
-  const strength = 1;
-
-  const texture = `
-    radial-gradient(
-      ellipse at 16% 24%,
-      rgba(137, 95, 38, ${0.055 * strength}) 0%,
-      transparent 48%
-    ),
-    radial-gradient(
-      ellipse at 83% 76%,
-      rgba(137, 95, 38, ${0.045 * strength}) 0%,
-      transparent 45%
-    ),
-    radial-gradient(
-      circle,
-      rgba(105, 75, 35, ${0.12 * strength}) 0 0.12mm,
-      transparent 0.24mm
-    ),
-    radial-gradient(
-      circle,
-      rgba(105, 75, 35, ${0.075 * strength}) 0 0.1mm,
-      transparent 0.22mm
-    ),
-    repeating-linear-gradient(
-      0deg,
-      rgba(100, 75, 40, ${0.025 * strength}) 0,
-      rgba(100, 75, 40, ${0.025 * strength}) 0.12mm,
-      transparent 0.12mm,
-      transparent 0.85mm
-    ),
-    repeating-linear-gradient(
-      93deg,
-      rgba(255, 255, 255, ${0.10 * strength}) 0,
-      rgba(255, 255, 255, ${0.10 * strength}) 0.1mm,
-      transparent 0.1mm,
-      transparent 1.15mm
-    )
-  `;
-
-  const css = `
-    @page {
-      background: ${paperColor};
+  function assets() {
+    if (cached) return cached;
+    let seed = 196611;
+    const random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 768;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('종이 질감을 생성하지 못했습니다.');
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, 768, 768);
+    const image = ctx.getImageData(0, 0, 768, 768);
+    for (let i = 0; i < image.data.length; i += 4) {
+      const noise = (random() + random() + random() - 1.5) * 13 * PAPER_STRENGTH;
+      image.data[i] += noise;
+      image.data[i + 1] += noise;
+      image.data[i + 2] += noise;
     }
-
-    /* 画面のプレビューと表紙 */
-    .sheet {
-      background-color: ${paperColor};
-      background-image: ${texture};
-      background-size:
-        100% 100%,
-        100% 100%,
-        19mm 23mm,
-        31mm 17mm,
-        auto,
-        auto;
-      background-position:
-        center,
-        center,
-        2mm 3mm,
-        11mm 8mm,
-        center,
-        center;
+    ctx.putImageData(image, 0, 0);
+    for (let i = 0; i < 22000; i++) {
+      const x = random() * 768, y = random() * 768;
+      ctx.strokeStyle = random() < 0.6
+        ? `rgba(99,75,43,${0.025 * PAPER_STRENGTH})`
+        : `rgba(255,255,255,${0.1 * PAPER_STRENGTH})`;
+      ctx.lineWidth = 0.3 + random() * 0.5;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      ctx.lineTo(x + (random() - 0.5) * 7, y + random() * 2);
+      ctx.stroke();
     }
-
-    @media print {
-      html {
-        background: ${paperColor} !important;
-      }
-
-      body {
-        background: transparent !important;
-        isolation: isolate;
-      }
-
-      /* 기존 배경 보정과 같은 방식으로 인쇄 면을 채움 */
-      body::before {
-        content: "";
-        display: block;
-        position: fixed;
-        top: -30mm;
-        right: -30mm;
-        bottom: -30mm;
-        left: -30mm;
-        z-index: -1;
-        pointer-events: none;
-
-        background-color: ${paperColor};
-        background-image: ${texture};
-        background-size:
-          148mm 210mm,
-          148mm 210mm,
-          19mm 23mm,
-          31mm 17mm,
-          auto,
-          auto;
-        background-position:
-          center,
-          center,
-          2mm 3mm,
-          11mm 8mm,
-          center,
-          center;
-
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-
-      .sheet:not(.cover) {
-        background: transparent !important;
-      }
-
-      .cover {
-        background-color: ${paperColor} !important;
-        background-image: ${texture} !important;
-      }
-
-      * {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
+    const paper = canvas.toDataURL('image/png');
+    ctx.clearRect(0, 0, 768, 768);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 768, 768);
+    ctx.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 13000 * WEAR_STRENGTH; i++) {
+      const x = random() * 768, y = random() * 768;
+      const radius = 0.25 + Math.pow(random(), 3) * 2.2;
+      ctx.fillStyle = `rgba(0,0,0,${0.15 + random() * 0.7})`;
+      ctx.beginPath();
+      ctx.ellipse(x, y, radius, radius * (0.25 + random() * 0.65), random() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
     }
-  `;
+    for (let i = 0; i < 550; i++) {
+      const x = random() * 768, y = random() * 768;
+      ctx.strokeStyle = `rgba(0,0,0,${0.12 + random() * 0.35})`;
+      ctx.lineWidth = 0.3 + random() * 0.7;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + 2, y - 0.6, x + 2 + random() * 6, y + random());
+      ctx.stroke();
+    }
+    const wear = canvas.toDataURL('image/png');
+    cached = {paper, wear};
+    return cached;
+  }
 
   window.SDPrint = Object.freeze({
     ...original,
-
     openIssue(issue) {
       const nativeOpen = window.open;
       let output;
-
       window.open = function (...args) {
         output = nativeOpen.apply(window, args);
         return output;
       };
-
       try {
         original.openIssue(issue);
-
         if (!output || output.closed) return;
-
         const doc = output.document;
+        const {paper, wear} = assets();
         const style = doc.createElement('style');
-
-        style.id = 'sd-aged-paper';
-        // 고정된 무늬: 다시 출력해도 마모 위치가 바뀌지 않음.
-function makeWearMask(seed, count, size) {
-  let state = seed >>> 0;
-
-  function random() {
-    state = (
-      Math.imul(1664525, state) + 1013904223
-    ) >>> 0;
-
-    return state / 4294967296;
-  }
-
-  const width = 240;
-  const height = 160;
-
-  let path = `M0 0H${width}V${height}H0Z`;
-
-  for (let n = 0; n < count; n++) {
-    const x = 3 + random() * (width - 10);
-    const y = 3 + random() * (height - 10);
-
-    const w = size * (0.4 + random() * 1.8);
-    const h = size * (0.3 + random() * 0.9);
-
-    path +=
-      `M${x.toFixed(2)} ${y.toFixed(2)}` +
-      `h${w.toFixed(2)}` +
-      `v${h.toFixed(2)}` +
-      `h-${w.toFixed(2)}Z`;
-  }
-
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" ` +
-    `width="${width}" height="${height}" ` +
-    `viewBox="0 0 ${width} ${height}">` +
-    `<path fill="white" fill-rule="evenodd" ` +
-    `d="${path}"/></svg>`;
-
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-}
-
-// 大きい文字はやや強く、小さい文字は控えめに。
-const titleWear = makeWearMask(1966, 190, 2.1);
-const smallWear = makeWearMask(1123, 95, 1.25);
-const ruleWear = makeWearMask(6612, 220, 2.4);
-
-const wearCss = `
-  /* 大きな雑誌名・号タイトル */
-  .cover .brand,
-  .cover h1 {
-    -webkit-mask-image: ${titleWear};
-    mask-image: ${titleWear};
-    -webkit-mask-size: 120px 80px;
-    mask-size: 120px 80px;
-    -webkit-mask-repeat: repeat;
-    mask-repeat: repeat;
-    mask-mode: alpha;
-  }
-
-  /* 表紙の小さな文字と上下の細線 */
-  .cover .masthead,
-  .cover .date,
-  .cover .label,
-  .cover .tagline,
-  .cover .cover-foot {
-    -webkit-mask-image: ${smallWear};
-    mask-image: ${smallWear};
-    -webkit-mask-size: 120px 80px;
-    mask-size: 120px 80px;
-    -webkit-mask-repeat: repeat;
-    mask-repeat: repeat;
-    mask-mode: alpha;
-  }
-
-  /*
-   * 赤い縦線だけを独立させる。
-   * 幅と余白は元の表紙と同じに保つ。
-   */
-  .cover .cover-main {
-    position: relative;
-    border-left-color: transparent;
-  }
-
-  .cover .cover-main::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: -7px;
-    width: 7px;
-    background: #8c2922;
-    pointer-events: none;
-
-    -webkit-mask-image: ${ruleWear};
-    mask-image: ${ruleWear};
-    -webkit-mask-size: 60px 80px;
-    mask-size: 60px 80px;
-    -webkit-mask-repeat: repeat;
-    mask-repeat: repeat;
-    mask-mode: alpha;
-  }
-`;
-
-style.textContent = css + wearCss;
-doc.head.appendChild(style);
-
-
-        const hint = doc.querySelector('.tools span');
-
-        if (hint) {
-          hint.textContent =
-            'PDF 저장: A5 · 100% · 여백 Default · ' +
-            '배경 그래픽 켜기 · 머리글/바닥글 끄기';
+        style.id = 'sd-natural-paper';
+        style.textContent = `
+          @page { background: ${PAPER}; }
+          .sheet {
+            background-color: ${PAPER} !important;
+            background-image: url("${paper}") !important;
+            background-size: 90mm 90mm !important;
+            background-repeat: repeat !important;
+          }
+          .cover {
+            box-shadow: inset 0 0 12mm rgba(128,88,34,.10), 0 6px 26px #0005;
+          }
+          .cover .brand, .cover h1, .cover .masthead,
+          .cover .date, .cover .label, .cover .tagline,
+          .cover .cover-foot, .cover .cover-main::before {
+            -webkit-mask-image: url("${wear}");
+            mask-image: url("${wear}");
+            -webkit-mask-size: 96mm 96mm;
+            mask-size: 96mm 96mm;
+            -webkit-mask-repeat: repeat;
+            mask-repeat: repeat;
+            mask-mode: alpha;
+          }
+          .cover .cover-main {
+            position: relative;
+            border-left-color: transparent;
+          }
+          .cover .cover-main::before {
+            content: "";
+            position: absolute;
+            left: -7px; top: 0; bottom: 0; width: 7px;
+            background: #8c2922;
+            pointer-events: none;
+          }
+          @media print {
+            html { background: ${PAPER} !important; }
+            body { background: transparent !important; isolation: isolate; }
+            body::before {
+              content: ""; display: block; position: fixed;
+              top: -30mm; right: -30mm; bottom: -30mm; left: -30mm;
+              z-index: -1; pointer-events: none;
+              background: ${PAPER} url("${paper}") repeat;
+              background-size: 90mm 90mm;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            .sheet:not(.cover) { background: transparent !important; }
+            .cover { box-shadow: inset 0 0 12mm rgba(128,88,34,.10) !important; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          }
+        `;
+        doc.head.appendChild(style);
+        const ready = Promise.all([paper, wear].map(src => new Promise(resolve => {
+          const img = new output.Image();
+          img.onload = resolve;
+          img.onerror = resolve;
+          img.src = src;
+        })));
+        const button = doc.getElementById('print');
+        if (button && button.onclick) {
+          const print = button.onclick;
+          button.onclick = async function (event) {
+            button.disabled = true;
+            try {
+              await ready;
+              await new Promise(resolve => output.requestAnimationFrame(() => output.requestAnimationFrame(resolve)));
+              return await print.call(this, event);
+            } finally { button.disabled = false; }
+          };
         }
-      } finally {
-        window.open = nativeOpen;
-      }
+      } finally { window.open = nativeOpen; }
     }
   });
 })();
