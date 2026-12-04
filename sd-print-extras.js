@@ -17,7 +17,7 @@ window.SDPrintExtras=Object.freeze({openIssue(issue,readerLetters=[],readers=[],
    .reader-entry h3{font-size:19px;font-weight:normal;margin:0 0 8px}
    .reader-meta{font-size:12px;color:#686156;break-after:avoid}
    .reader-reply{border-left:2px solid #8c2922;padding-left:14px;margin-top:20px}
-   .export-note{font-size:11px;color:#686156;margin-top:25px}
+   .export-note{font-size:8px;color:#686156;margin-top:25px}
   `;doc.head.appendChild(style);
   const rows=readerLetters.filter(l=>String(l.issue_id)===String(issue.id)&&Number.isFinite(Date.parse(l.release_at))&&Date.parse(l.release_at)<=Date.now());
   rows.sort((a,b)=>Date.parse(a.release_at)-Date.parse(b.release_at));
