@@ -1628,6 +1628,16 @@ box.style.display = box.style.display === "none" ? "block" : "none";
     const pick=selectNode(issues.map(i=>[i.id,issueLabel(i)+' / '+issuePhase(i)]),shelfFilter);
     pick.onchange=()=>{shelfFilter=pick.value;renderShelf();};root.append(pick);
     const i=issues.find(x=>x.id===shelfFilter);
+    if (i && i.status === 'published') {
+  root.append(button('PDF 내보내기', () => {
+    if (!window.SDPrint) {
+      throw new Error('sd-print.js 로드를 확인해 주세요.');
+    }
+
+    window.SDPrint.openIssue(i);
+  }));
+}
+
     root.append(textBlock('원고 마감: '+when(i.submission_deadline)+'\n편집 마감: '+when(i.edit_deadline)));
     if(i.status==='published'){
       root.append(textBlock('발행: '+when(i.published_at)+' · 본문과 편집 기록은 발행 당시 판본입니다.'),editionContents(i.snapshot));
