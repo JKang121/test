@@ -1,7 +1,7 @@
 (async function() {
   // ★ 아래 두 줄에 본인의 Supabase URL과 공개 키(anon/publishable)를 넣으세요!
-  const SUPABASE_URL = "https://nlydlovtxwoqdgbiexyx.supabase.co";
-  const SUPABASE_ANON_KEY = "sb_publishable_v5e5KaF2IcSs5aOhRocvFQ_chghQKEZ";
+  const SUPABASE_URL = "https://bcgqkllreqgeugjvtina.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_zD-iNKpmvh8w4k0c4f8m7w_UvSiWgkw";
   
   const SESSION_KEY = "sd_sb_session_v1";
   let currentSession = (() => {
