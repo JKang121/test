@@ -1,0 +1,12 @@
+{
+  "name": "1966 사미즈다트 · MIDNIGHT TROLLEY",
+  "short_name": "1966 사미즈다트",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#EDE8DC",
+  "theme_color": "#8C1D18",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

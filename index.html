@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>1966 사미즈다트</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-192.png?v=2">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=2">
+<body>
+<div id="err-box" style="color:#ff5555;background:#1a1412;padding:16px;font-weight:bold;white-space:pre-wrap;"></div>
+<script>
+window.onerror = function(msg, url, line, col) {
+  document.getElementById("err-box").textContent += "오류: " + msg + " (" + line + "번째 줄, " + col + "열)\n";
+};
+</script>
+<script src="app.js?v=17"></script>
+</body>
+</html>
+
