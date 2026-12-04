@@ -117,7 +117,16 @@
             pointer-events: none;
           }
           @media print {
-            html { background: ${PAPER} !important; }
+            html {
+  background-color: ${PAPER} !important;
+  background-image: url("${paper}") !important;
+  background-repeat: repeat !important;
+  background-size: 90mm 90mm !important;
+  background-position: 0 0 !important;
+
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
             body { background: transparent !important; isolation: isolate; }
             body::before {
               content: ""; display: block; position: fixed;
